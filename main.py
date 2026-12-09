@@ -57,11 +57,10 @@ def parse(data):
     return list(map(int, data.split()))
 
 
-def search_heap(adj, indeg, outdeg, source, tmark, tmap, answers,
+def search_heap(adj, indeg, outdeg, source, tmark, remaining, answers,
                 dist, stamp, cur, tuple_adj):
     stamp[source] = cur
     dist[source] = 0
-    remaining = len(tmap)
     if tmark[source]:
         tmark[source] = 0
         answers[source] = 0
@@ -72,14 +71,16 @@ def search_heap(adj, indeg, outdeg, source, tmark, tmap, answers,
     pop = heapq.heappop
     heap = [source]
     stack = []
+    sappend = stack.append
+    spop = stack.pop
     while heap and remaining:
         key = pop(heap)
         u = key & 32767
         if stamp[u] != cur or (key >> 15) != dist[u]:
             continue
-        stack.append(u)
+        sappend(u)
         while stack:
-            x = stack.pop()
+            x = spop()
             dx = dist[x]
             if tmark[x]:
                 tmark[x] = 0
@@ -94,7 +95,7 @@ def search_heap(adj, indeg, outdeg, source, tmark, tmap, answers,
                         stamp[v] = cur
                         dist[v] = nd
                         if indeg[v] == 1:
-                            stack.append(v)
+                            sappend(v)
                         elif outdeg[v] or tmark[v]:
                             push(heap, (nd << 15) | v)
             else:
@@ -105,16 +106,15 @@ def search_heap(adj, indeg, outdeg, source, tmark, tmap, answers,
                         stamp[v] = cur
                         dist[v] = nd
                         if indeg[v] == 1:
-                            stack.append(v)
+                            sappend(v)
                         elif outdeg[v] or tmark[v]:
                             push(heap, (nd << 15) | v)
 
 
-def search_fresh(adj, indeg, outdeg, source, tmark, tmap, answers,
+def search_fresh(adj, indeg, outdeg, source, tmark, remaining, answers,
                  tuple_adj):
     dist = [INF] * len(adj)
     dist[source] = 0
-    remaining = len(tmap)
     if tmark[source]:
         tmark[source] = 0
         answers[source] = 0
@@ -125,14 +125,16 @@ def search_fresh(adj, indeg, outdeg, source, tmark, tmap, answers,
     pop = heapq.heappop
     heap = [source]
     stack = []
+    sappend = stack.append
+    spop = stack.pop
     while heap and remaining:
         key = pop(heap)
         u = key & 32767
         if (key >> 15) != dist[u]:
             continue
-        stack.append(u)
+        sappend(u)
         while stack:
-            x = stack.pop()
+            x = spop()
             dx = dist[x]
             if tmark[x]:
                 tmark[x] = 0
@@ -146,7 +148,7 @@ def search_fresh(adj, indeg, outdeg, source, tmark, tmap, answers,
                     if nd < dist[v]:
                         dist[v] = nd
                         if indeg[v] == 1:
-                            stack.append(v)
+                            sappend(v)
                         elif outdeg[v] or tmark[v]:
                             push(heap, (nd << 15) | v)
             else:
@@ -156,15 +158,14 @@ def search_fresh(adj, indeg, outdeg, source, tmark, tmap, answers,
                     if nd < dist[v]:
                         dist[v] = nd
                         if indeg[v] == 1:
-                            stack.append(v)
+                            sappend(v)
                         elif outdeg[v] or tmark[v]:
                             push(heap, (nd << 15) | v)
 
 
-def search_dial(adj, indeg, outdeg, source, tmark, tmap, answers):
+def search_dial(adj, indeg, outdeg, source, tmark, remaining, answers):
     dist = [INF] * len(adj)
     dist[source] = 0
-    remaining = len(tmap)
     if tmark[source]:
         tmark[source] = 0
         answers[source] = 0
@@ -181,8 +182,10 @@ def search_dial(adj, indeg, outdeg, source, tmark, tmap, answers):
         if not stack:
             continue
         todo = [u for u in stack if dist[u] == c]
+        tappend = todo.append
+        tpop = todo.pop
         while todo:
-            x = todo.pop()
+            x = tpop()
             dx = dist[x]
             if tmark[x]:
                 tmark[x] = 0
@@ -196,7 +199,7 @@ def search_dial(adj, indeg, outdeg, source, tmark, tmap, answers):
                 if nd < dist[v]:
                     dist[v] = nd
                     if indeg[v] == 1 or nd == c:
-                        todo.append(v)
+                        tappend(v)
                     elif outdeg[v] or tmark[v]:
                         b = buckets.get(nd)
                         if b is None:
@@ -227,8 +230,10 @@ def bidir(adj, radj, indeg, outdeg, s, t, df, db, sf, sb, cur):
             if sf[u] != cur or (key >> 15) != df[u]:
                 continue
             stack = [u]
+            sappend = stack.append
+            spop = stack.pop
             while stack:
-                x = stack.pop()
+                x = spop()
                 dx = df[x]
                 if sb[x] == cur and dx + db[x] < best:
                     best = dx + db[x]
@@ -241,7 +246,7 @@ def bidir(adj, radj, indeg, outdeg, s, t, df, db, sf, sb, cur):
                         if sb[v] == cur and nd + db[v] < best:
                             best = nd + db[v]
                         if indeg[v] == 1:
-                            stack.append(v)
+                            sappend(v)
                         elif outdeg[v]:
                             push(hf, (nd << 15) | v)
         else:
@@ -250,8 +255,10 @@ def bidir(adj, radj, indeg, outdeg, s, t, df, db, sf, sb, cur):
             if sb[u] != cur or (key >> 15) != db[u]:
                 continue
             stack = [u]
+            sappend = stack.append
+            spop = stack.pop
             while stack:
-                x = stack.pop()
+                x = spop()
                 dx = db[x]
                 if sf[x] == cur and dx + df[x] < best:
                     best = dx + df[x]
@@ -264,7 +271,7 @@ def bidir(adj, radj, indeg, outdeg, s, t, df, db, sf, sb, cur):
                         if sf[v] == cur and nd + df[v] < best:
                             best = nd + df[v]
                         if outdeg[v] == 1:
-                            stack.append(v)
+                            sappend(v)
                         elif indeg[v]:
                             push(hb, (nd << 15) | v)
     return best if best != INF else -1
@@ -302,7 +309,6 @@ def main():
             groups[s] = [t]
         else:
             g.append(t)
-    answers = [-1] * q
     dist = [INF] * n
     stamp = [0] * n
     tmark = bytearray(n)
@@ -327,28 +333,31 @@ def main():
                                     df, db, sf, sb, cur)
         groups = {}
     for s, tlist in groups.items():
-        tmap = {t: None for t in tlist}
         if outdeg[s] == 0:
-            if s in tmap:
+            if s in tlist:
                 ans_map[(s, s)] = 0
             continue
         for t in tlist:
             tmark[t] = 1
         found = {}
         if use_dial:
-            search_dial(adj, indeg, outdeg, s, tmark, tmap, found)
+            search_dial(adj, indeg, outdeg, s, tmark, len(tlist), found)
         elif use_fresh:
-            search_fresh(adj, indeg, outdeg, s, tmark, tmap, found,
+            search_fresh(adj, indeg, outdeg, s, tmark, len(tlist), found,
                          tuple_adj)
         else:
             cur += 1
-            search_heap(adj, indeg, outdeg, s, tmark, tmap, found,
+            search_heap(adj, indeg, outdeg, s, tmark, len(tlist), found,
                         dist, stamp, cur, tuple_adj)
         for t in tlist:
             tmark[t] = 0
         for t, d in found.items():
             ans_map[(s, t)] = d
-    answers = [ans_map.get(p, -1) for p in pairs]
+    if len(uniq) * 2 <= len(pairs):
+        full = {p: ans_map.get(p, -1) for p in uniq}
+        answers = list(map(full.__getitem__, pairs))
+    else:
+        answers = [ans_map.get(p, -1) for p in pairs]
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     out_path = os.path.join(out_dir, case_id + ".out")
     with open(out_path, "w") as fh:
