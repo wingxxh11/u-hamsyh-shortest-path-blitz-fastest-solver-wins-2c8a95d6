@@ -28,7 +28,12 @@ def solve():
     if len(sys.argv) > 2:
         inp, outp = sys.argv[1], sys.argv[2]
     else:
-        name = [n for n in os.listdir("/input") if n.endswith(".in")][0]
+        # The grader mounts exactly one case file in /input; taking the
+        # most recently written .in keeps local runs sane if a stale file
+        # from another test is still sitting there.
+        names = [n for n in os.listdir("/input") if n.endswith(".in")]
+        names.sort(key=lambda n: os.path.getmtime("/input/" + n))
+        name = names[-1]
         inp = "/input/" + name
         outp = "/output/" + name[:-3] + ".out"
 
