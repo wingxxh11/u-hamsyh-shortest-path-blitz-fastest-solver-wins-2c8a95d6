@@ -6,8 +6,13 @@ fallback. Adjacency: tuple edges for pure chains (maxdeg <= 2) and
 true hubs, packed-integer edges otherwise; indegree counted in the
 build pass. Search: per-source Dijkstra with indegree-1 inline
 settling and leaf-skip; fresh distance lists when sources x n is
-small, timestamped distances otherwise; bucket-heap Dial for small
-weights; gated bidirectional search for few-pair workloads.
+at most 3M (Exp-055: the avg-targets condition cost 8-12% on
+chain/fan families; the sources x n bound alone keeps the
+allocation amortized), timestamped distances otherwise;
+bucket-heap Dial for maxw up to 2000 (Exp-055 threshold sweep:
+1000 -> 0.888, 2000 -> 0.879, 4000 -> 0.884, unbounded -> 0.925
+with many-family 1.29); gated bidirectional search for few-pair
+workloads.
 Repeated query pairs are deduped in C via dict.fromkeys.
 """
 import gc
@@ -313,9 +318,9 @@ def main():
     stamp = [0] * n
     tmark = bytearray(n)
     cur = 0
-    use_dial = maxw <= 64 and not tuple_adj
+    use_dial = maxw <= 2000 and not tuple_adj
     avg_t = len(uniq) / max(len(groups), 1)
-    use_fresh = len(groups) * n <= 3000000 and avg_t >= 20
+    use_fresh = len(groups) * n <= 3000000
     ans_map = {}
     use_bidir = (not tuple_adj) and maxw > 64 and len(uniq) <= 64 and avg_t <= 6 and n >= 1000
     if use_bidir:
